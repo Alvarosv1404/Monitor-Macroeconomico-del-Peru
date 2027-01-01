@@ -150,12 +150,12 @@ def diagnosticar_ljung_box(
     ajuste: SARIMAXResultsWrapper,
     rezagos: tuple[int, ...] = (12, 24),
 ) -> pd.DataFrame:
-    """Aplica Ljung-Box a residuos del ajuste, ajustando por parámetros ARMA."""
+    """Aplica Ljung-Box ajustado por parámetros ARMA y excluye el burn-in."""
     if not rezagos or any(rezago < 1 for rezago in rezagos):
         raise ValueError("Indique rezagos Ljung-Box positivos.")
 
-    p, _, q = ajuste.model.order
-    p_estacional, _, q_estacional, _ = ajuste.model.seasonal_order
+    p, d, q = ajuste.model.order
+    p_estacional, D, q_estacional, periodo_estacional = ajuste.model.seasonal_order
     grados_libertad = p + q + p_estacional + q_estacional
     rezagos_validos = tuple(
         sorted(set(rezago for rezago in rezagos if rezago > grados_libertad))
@@ -163,7 +163,15 @@ def diagnosticar_ljung_box(
     if not rezagos_validos:
         raise ValueError("Los rezagos deben ser mayores que los grados de libertad ARMA.")
 
-    residuos = pd.Series(ajuste.resid).replace([np.inf, -np.inf], np.nan).dropna()
+    burn_loglikelihood = getattr(ajuste, "loglikelihood_burn", None)
+    if burn_loglikelihood is None:
+        burn_loglikelihood = getattr(ajuste.model, "loglikelihood_burn", 0)
+    burn_in = max(
+        int(burn_loglikelihood or 0),
+        d + D * periodo_estacional,
+    )
+    residuos = pd.Series(ajuste.resid).iloc[burn_in:]
+    residuos = residuos.replace([np.inf, -np.inf], np.nan).dropna()
     if max(rezagos_validos) >= len(residuos):
         raise ValueError("El mayor rezago debe ser menor que la cantidad de residuos.")
 
