@@ -19,6 +19,12 @@ st.set_page_config(
 st.markdown(
     """
     <style>
+    [data-testid="stHeader"], [data-testid="stToolbar"], footer, #MainMenu {
+        display: none;
+    }
+    .block-container {
+        padding-top: 1.5rem;
+    }
     @media (max-width: 640px) {
         .block-container {
             padding-left: 1rem;
@@ -134,9 +140,9 @@ def _comparison_rows(results: dict[str, Any]) -> pd.DataFrame:
                     "Horizonte": f"{horizon['horizon_months']} meses",
                     "n": horizon["n"],
                     "RMSE SARIMA": horizon["sarima"]["rmse"],
-                    "RMSE ingenuo": horizon["naive"]["rmse"],
+                    "RMSE referencia": horizon["naive"]["rmse"],
                     "MAPE SARIMA (%)": horizon["sarima"]["mape"],
-                    "MAPE ingenuo (%)": horizon["naive"]["mape"],
+                    "MAPE referencia (%)": horizon["naive"]["mape"],
                     "p DM": horizon["diebold_mariano_p_value"],
                 }
             )
@@ -152,12 +158,13 @@ def main() -> None:
 
     st.title("Monitor Macroeconómico del Perú")
     st.write(
-        "Explora la inflación y el tipo de cambio del Perú, junto con "
-        "pronósticos que ya fueron calculados."
+        "Seguimiento de la inflación y el tipo de cambio del Perú, con "
+        "resultados de pronóstico y evaluación."
     )
     st.info(
-        "Esta página muestra un archivo estático: no descarga datos ni vuelve "
-        "a estimar modelos. No se actualiza sola."
+        "Datos con corte en "
+        f"{results['data_cutoff']}. Los resultados se calcularon previamente; "
+        "esta página no descarga ni actualiza datos automáticamente."
     )
     st.caption(
         f"Datos hasta **{results['data_cutoff']}** · "
@@ -166,9 +173,9 @@ def main() -> None:
 
     st.header("¿Qué pregunta responde?")
     st.write(
-        "¿Cómo han evolucionado la inflación y el tipo de cambio, y qué tan "
-        "bien los pronósticos SARIMA anticipan sus movimientos frente a una "
-        "regla sencilla que repite el último valor observado?"
+        "¿Cómo evolucionan la inflación y el tipo de cambio, y qué precisión "
+        "ofrecen los pronósticos SARIMA frente a una referencia que mantiene "
+        "el último valor observado?"
     )
 
     st.header("Historia y pronósticos")
@@ -198,14 +205,15 @@ def main() -> None:
                 "advertencias y no se imputaron datos faltantes."
             )
         st.caption(
-            "Modelo de pronóstico de muestra completa: "
+            "Pronóstico estimado con la muestra completa: "
             f"{_format_order(forecast_model)}."
         )
 
-    st.header("Evaluación: SARIMA frente al modelo ingenuo")
+    st.header("Evaluación de pronósticos")
     st.write(
-        "La tabla compara ambos modelos en los mismos meses de prueba. Un "
-        "error menor indica un pronóstico más preciso."
+        "La tabla compara SARIMA con una referencia de persistencia, que usa "
+        "el último valor observado como pronóstico, en los mismos meses de "
+        "prueba. Un error menor indica mayor precisión."
     )
     st.dataframe(
         _comparison_rows(results),
@@ -224,8 +232,8 @@ def main() -> None:
         specification = series["walk_forward_24m"]["specification"]
         st.caption(f"{series['name']}: {_format_order(specification)}.")
     st.caption(
-        "El modelo ingenuo no tiene órdenes SARIMA: en cada origen repite el "
-        "último valor observado."
+        "La referencia de persistencia no tiene órdenes SARIMA: en cada "
+        "origen repite el último valor observado."
     )
     st.caption(
         "En la evaluación walk-forward, d y el orden se eligieron con datos "
@@ -234,8 +242,9 @@ def main() -> None:
     )
 
     st.success(
-        "**Conclusión:** SARIMA no supera de forma consistente al modelo "
-        "ingenuo. Los resultados dependen de la serie y del horizonte."
+        "**Conclusión:** SARIMA no supera de forma consistente a la referencia "
+        "de persistencia. El resultado depende de la serie, el horizonte y la "
+        "métrica."
     )
 
     st.header("Fuente y limitaciones")
@@ -257,8 +266,9 @@ def main() -> None:
     for limitation in results["global_limitations"]:
         st.markdown(f"- {limitation}")
     st.warning(
-        "La información no se actualiza automáticamente. Para mostrar nuevos "
-        "datos hay que volver a generar `exports/resultados_web.json`."
+        "Los datos no se actualizan automáticamente. Para incorporar nuevas "
+        "observaciones, hay que volver a generar "
+        "`exports/resultados_web.json`."
     )
 
 

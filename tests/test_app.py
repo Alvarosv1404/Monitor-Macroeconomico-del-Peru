@@ -36,4 +36,7 @@ def test_streamlit_testing_arranca_la_app_sin_errores():
 
     assert not app.exception
     assert app.title[0].value == "Monitor Macroeconómico del Perú"
-    assert any("no se actualiza sola" in item.value.lower() for item in app.info)
+    assert any(
+        "no descarga ni actualiza datos automáticamente" in item.value.lower()
+        for item in app.info
+    )
